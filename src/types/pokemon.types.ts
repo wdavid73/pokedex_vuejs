@@ -63,8 +63,69 @@ export interface PokemonDetail {
   height: number // decimetres — divide by 10 for metres
   weight: number // hectograms — divide by 10 for kilograms
   base_experience: number
-  species: NamedAPIResource // just a ref; genus/description live on /pokemon-species (Fase 2)
+  species: NamedAPIResource // just a ref; genus/description live on /pokemon-species
   types: PokemonTypeSlot[]
   abilities: PokemonAbilitySlot[]
   sprites: PokemonSprites
+}
+
+/* ---------- GET /pokemon-species/{name|id} — raw API shape ---------- */
+
+export interface PokemonGenus {
+  genus: string
+  language: NamedAPIResource
+}
+
+export interface PokemonFlavorTextEntry {
+  flavor_text: string
+  language: NamedAPIResource
+  version: NamedAPIResource
+}
+
+export interface PokemonSpecies {
+  id: number
+  name: string
+  /** Eighths female: 0-8. -1 means genderless. */
+  gender_rate: number
+  genera: PokemonGenus[]
+  flavor_text_entries: PokemonFlavorTextEntry[]
+}
+
+/* ---------- GET /type/{name} — raw API shape ---------- */
+
+export interface TypeDamageRelations {
+  double_damage_from: NamedAPIResource[]
+  double_damage_to: NamedAPIResource[]
+  half_damage_from: NamedAPIResource[]
+  half_damage_to: NamedAPIResource[]
+  no_damage_from: NamedAPIResource[]
+  no_damage_to: NamedAPIResource[]
+}
+
+export interface TypeDetail {
+  id: number
+  name: PokemonType
+  damage_relations: TypeDamageRelations
+}
+
+/* ---------- App-level, composed shape for PokemonDetailView ---------- */
+
+export interface PokemonGenderRatio {
+  male: number
+  female: number
+}
+
+export interface PokemonFullDetail {
+  id: number
+  name: string
+  image: string
+  types: PokemonType[]
+  weightKg: number
+  heightM: number
+  category: string
+  abilities: string[]
+  description: string
+  /** null means genderless (e.g. Magnemite). */
+  gender: PokemonGenderRatio | null
+  weaknesses: PokemonType[]
 }
