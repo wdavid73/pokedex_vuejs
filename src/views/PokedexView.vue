@@ -84,7 +84,7 @@ const isFilterOpen = ref(false)
         No se encontraron resultados{{ searchInput ? ` para "${searchInput}"` : '' }}.
       </p>
 
-      <div v-else class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div v-else class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         <PokemonCard v-for="pokemon in pokemons" :key="pokemon.id" :pokemon="pokemon" />
       </div>
 

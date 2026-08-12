@@ -29,6 +29,11 @@ const router = createRouter({
       name: 'Regions',
       component: () => import('@/views/RegionsView.vue'),
     },
+    {
+      path: '/profile',
+      name: 'Profile',
+      component: () => import('@/views/ProfileView.vue'),
+    },
   ],
 })
 
