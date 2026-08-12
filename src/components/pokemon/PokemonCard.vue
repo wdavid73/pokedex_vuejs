@@ -39,7 +39,7 @@ const favoritesStore = useFavoritesStore()
     />
     <img
       :src="pokemon.image"
-      :alt="pokemon.name"
+      alt=""
       loading="lazy"
       class="pointer-events-none absolute -right-3 -bottom-3 h-24 w-24 object-contain drop-shadow-lg transition-transform duration-200 group-hover:scale-110"
     />

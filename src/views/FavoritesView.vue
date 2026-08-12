@@ -41,7 +41,7 @@ const { getTypeStyle } = useTypeColors()
               <PokemonTypeBadge v-for="type in pokemon.types" :key="type" :type="type" variant="translucent" />
             </div>
           </div>
-          <img :src="pokemon.image" :alt="pokemon.name" class="h-20 w-20 shrink-0 object-contain drop-shadow-lg" />
+          <img :src="pokemon.image" alt="" class="h-20 w-20 shrink-0 object-contain drop-shadow-lg" />
         </RouterLink>
 
         <FavoriteButton
@@ -56,7 +56,7 @@ const { getTypeStyle } = useTypeColors()
           aria-label="Eliminar de favoritos"
           @click="favoritesStore.removeFavorite(pokemon.id)"
         >
-          <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"

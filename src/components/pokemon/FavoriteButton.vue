@@ -13,7 +13,7 @@ defineEmits<{ 'update:modelValue': [value: boolean] }>()
   >
     <svg
       viewBox="0 0 24 24"
-      class="h-5 w-5 text-slate-400"
+      class="h-5 w-5 text-slate-500"
       :class="{ 'text-red-500': modelValue }"
       :fill="modelValue ? '#ef4444' : 'none'"
       stroke="currentColor"

@@ -34,7 +34,8 @@ const isFilterOpen = ref(false)
       <label class="relative block flex-1">
         <span class="sr-only">Buscar Pokémon</span>
         <svg
-          class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+          aria-hidden="true"
+          class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
@@ -58,7 +59,7 @@ const isFilterOpen = ref(false)
         aria-label="Filtrar por tipo"
         @click="isFilterOpen = true"
       >
-        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="4" y1="6" x2="20" y2="6" stroke-linecap="round" />
           <circle cx="9" cy="6" r="2" fill="currentColor" stroke="none" />
           <line x1="4" y1="12" x2="20" y2="12" stroke-linecap="round" />
@@ -73,18 +74,20 @@ const isFilterOpen = ref(false)
     <ErrorState v-else-if="error" :message="error" @retry="retry" />
 
     <template v-else>
-      <div v-if="hasTypeFilter" class="mt-4 flex items-center gap-2 text-sm">
-        <span class="text-slate-500">Se han encontrado <strong class="text-slate-700">{{ totalCount }}</strong> resultados</span>
-        <button type="button" class="font-semibold text-blue-700 hover:underline" @click="clearTypeFilter">
-          Borrar filtro
-        </button>
+      <div aria-live="polite" role="status">
+        <div v-if="hasTypeFilter" class="mt-4 flex items-center gap-2 text-sm">
+          <span class="text-slate-500">Se han encontrado <strong class="text-slate-700">{{ totalCount }}</strong> resultados</span>
+          <button type="button" class="font-semibold text-blue-700 hover:underline" @click="clearTypeFilter">
+            Borrar filtro
+          </button>
+        </div>
+
+        <p v-if="totalCount === 0" class="mt-8 text-center text-slate-500">
+          No se encontraron resultados{{ searchInput ? ` para "${searchInput}"` : '' }}.
+        </p>
       </div>
 
-      <p v-if="totalCount === 0" class="mt-8 text-center text-slate-500">
-        No se encontraron resultados{{ searchInput ? ` para "${searchInput}"` : '' }}.
-      </p>
-
-      <div v-else class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div v-if="totalCount > 0" class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         <PokemonCard v-for="pokemon in pokemons" :key="pokemon.id" :pokemon="pokemon" />
       </div>
 

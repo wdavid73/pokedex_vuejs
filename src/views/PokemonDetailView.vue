@@ -69,11 +69,11 @@ function handleShare() {
           class="absolute top-1/2 h-56 w-56 -translate-y-1/2 rounded-full opacity-90"
           :style="getTypeStyle(detail.types[0])"
         />
-        <img :src="detail.image" :alt="detail.name" class="relative z-10 h-48 w-48 object-contain drop-shadow-xl" />
+        <img :src="detail.image" alt="" class="relative z-10 h-48 w-48 object-contain drop-shadow-xl" />
       </div>
 
       <div class="px-6 pb-6">
-        <span class="text-sm font-semibold text-slate-400">{{ formatPokedexNumber(detail.id) }}</span>
+        <span class="text-sm font-semibold text-slate-500">{{ formatPokedexNumber(detail.id) }}</span>
         <h1 class="text-2xl font-bold text-slate-900">{{ detail.name }}</h1>
         <div class="mt-2 flex gap-2">
           <PokemonTypeBadge v-for="type in detail.types" :key="type" :type="type" />
@@ -83,7 +83,7 @@ function handleShare() {
 
         <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <span aria-hidden="true">⚖️</span> Peso
             </dt>
             <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
@@ -91,7 +91,7 @@ function handleShare() {
             </dd>
           </div>
           <div>
-            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <span aria-hidden="true">📏</span> Altura
             </dt>
             <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
@@ -99,7 +99,7 @@ function handleShare() {
             </dd>
           </div>
           <div>
-            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <span aria-hidden="true">🏷️</span> Categoría
             </dt>
             <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
@@ -107,7 +107,7 @@ function handleShare() {
             </dd>
           </div>
           <div>
-            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <span aria-hidden="true">✨</span> Habilidad
             </dt>
             <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
@@ -117,7 +117,7 @@ function handleShare() {
         </dl>
 
         <div class="mt-6">
-          <h2 class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Género</h2>
+          <h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Género</h2>
           <div v-if="detail.gender" class="mt-2">
             <div class="flex h-2 overflow-hidden rounded-full bg-slate-100">
               <div class="bg-sky-400" :style="{ width: detail.gender.male + '%' }" />
@@ -132,7 +132,7 @@ function handleShare() {
         </div>
 
         <div v-if="detail.weaknesses.length" class="mt-6">
-          <h2 class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Debilidades</h2>
+          <h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Debilidades</h2>
           <div class="mt-2 flex flex-wrap gap-2">
             <PokemonTypeBadge v-for="type in detail.weaknesses" :key="type" :type="type" />
           </div>
@@ -141,6 +141,7 @@ function handleShare() {
         <button
           type="button"
           class="mt-6 w-full rounded-full bg-slate-100 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+          aria-live="polite"
           @click="handleShare"
         >
           {{ copied ? '¡Copiado al portapapeles!' : shareError ? 'No se pudo copiar' : 'Compartir' }}

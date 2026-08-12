@@ -35,6 +35,13 @@ const navItems = [
 
 <template>
   <div class="min-h-screen bg-slate-100 text-slate-900 md:flex">
+    <a
+      href="#main-content"
+      class="sr-only rounded-full bg-red-600 px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+    >
+      Saltar al contenido
+    </a>
+
     <!-- Desktop sidebar (spec §7 Fase 4: mobile bottom-nav → sidebar on wide screens) -->
     <aside class="hidden shrink-0 border-r border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:w-56 md:flex-col md:px-4 md:py-6">
       <RouterLink to="/" class="flex items-center gap-2 px-2">
@@ -49,7 +56,7 @@ const navItems = [
           :to="item.to"
           class="sidebar-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100"
         >
-          <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2">
             <circle v-if="item.circle" :cx="item.circle.cx" :cy="item.circle.cy" :r="item.circle.r" />
             <path v-for="d in item.paths" :key="d" :d="d" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -71,7 +78,7 @@ const navItems = [
         </nav>
       </header>
 
-      <main class="flex-1 px-4 py-6 md:px-8">
+      <main id="main-content" class="flex-1 px-4 py-6 md:px-8">
         <div class="mx-auto max-w-5xl">
           <RouterView />
         </div>

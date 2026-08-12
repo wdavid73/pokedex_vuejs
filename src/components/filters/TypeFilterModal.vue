@@ -1,21 +1,36 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, nextTick, onUnmounted } from 'vue'
 import { ALL_TYPES } from '@/composables/useTypeColors'
 import { formatName } from '@/utils/text'
 import type { PokemonType } from '@/types/pokemon.types'
 
-const { modelValue, open } = defineProps<{ modelValue: PokemonType[]; open: boolean }>()
+const props = defineProps<{ modelValue: PokemonType[]; open: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [types: PokemonType[]]; close: [] }>()
 
 // Local draft so unchecking boxes and hitting "Cancelar" doesn't touch the applied filter.
-const draft = ref<PokemonType[]>([...modelValue])
+const draft = ref<PokemonType[]>([...props.modelValue])
+const panel = ref<HTMLElement | null>(null)
 
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close')
+}
+
+// Escape is bound at the document level (not on the dialog itself) because
+// nothing inside is guaranteed to hold focus when the key is pressed.
 watch(
-  () => open,
+  () => props.open,
   (isOpen) => {
-    if (isOpen) draft.value = [...modelValue]
+    if (isOpen) {
+      draft.value = [...props.modelValue]
+      document.addEventListener('keydown', handleKeydown)
+      nextTick(() => panel.value?.focus())
+    } else {
+      document.removeEventListener('keydown', handleKeydown)
+    }
   },
 )
+
+onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
 
 function toggle(type: PokemonType) {
   const i = draft.value.indexOf(type)
@@ -32,17 +47,24 @@ function apply() {
 <template>
   <Teleport to="body">
     <div
-      v-if="open"
+      v-if="props.open"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       @click.self="$emit('close')"
     >
-      <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div
+        ref="panel"
+        class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl outline-none"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="type-filter-title"
+        tabindex="-1"
+      >
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-bold text-slate-900">Filtra por tus preferencias</h2>
+          <h2 id="type-filter-title" class="text-lg font-bold text-slate-900">Filtra por tus preferencias</h2>
           <button
             type="button"
             aria-label="Cerrar"
-            class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            class="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-600"
             @click="$emit('close')"
           >
             ✕
