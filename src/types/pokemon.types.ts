@@ -102,10 +102,17 @@ export interface TypeDamageRelations {
   no_damage_to: NamedAPIResource[]
 }
 
+export interface TypePokemonSlot {
+  pokemon: NamedAPIResource
+  slot: number
+}
+
 export interface TypeDetail {
   id: number
   name: PokemonType
   damage_relations: TypeDamageRelations
+  /** Every Pokémon of this type — used for filter-by-type without fetching each candidate's detail. */
+  pokemon: TypePokemonSlot[]
 }
 
 /* ---------- App-level, composed shape for PokemonDetailView ---------- */

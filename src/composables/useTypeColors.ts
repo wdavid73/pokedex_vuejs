@@ -1,3 +1,4 @@
+import { TYPE_ICON_URLS } from '@/assets/type-icons'
 import type { PokemonType } from '@/types/pokemon.types'
 
 export const TYPE_COLORS: Record<PokemonType, string> = {
@@ -21,6 +22,8 @@ export const TYPE_COLORS: Record<PokemonType, string> = {
   fairy: '#EE99AC',
 }
 
+export const ALL_TYPES = Object.keys(TYPE_COLORS) as PokemonType[]
+
 const FALLBACK_COLOR = '#68A090' // defensive default for any unmapped/unknown type string
 
 export function useTypeColors() {
@@ -33,5 +36,9 @@ export function useTypeColors() {
     return { backgroundColor: getTypeColor(type) }
   }
 
-  return { typeColors: TYPE_COLORS, getTypeColor, getTypeStyle }
+  function getTypeIcon(type: PokemonType | string): string {
+    return TYPE_ICON_URLS[type as PokemonType] ?? ''
+  }
+
+  return { typeColors: TYPE_COLORS, getTypeColor, getTypeStyle, getTypeIcon }
 }

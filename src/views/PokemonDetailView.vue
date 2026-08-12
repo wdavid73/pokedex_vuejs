@@ -3,8 +3,11 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePokemonDetail } from '@/composables/usePokemonDetail'
 import { useTypeColors } from '@/composables/useTypeColors'
-import { formatPokedexNumber } from '@/utils/text'
+import { useFavoritesStore } from '@/stores/favorites.store'
+import { useShare } from '@/composables/useShare'
+import { formatName, formatPokedexNumber } from '@/utils/text'
 import PokemonTypeBadge from '@/components/pokemon/PokemonTypeBadge.vue'
+import FavoriteButton from '@/components/pokemon/FavoriteButton.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 
@@ -14,6 +17,32 @@ const name = computed(() => route.params.name as string)
 
 const { detail, isLoading, error, retry } = usePokemonDetail(name)
 const { getTypeStyle } = useTypeColors()
+const favoritesStore = useFavoritesStore()
+const { copied, error: shareError, shareToClipboard } = useShare()
+
+function toggleFavorite() {
+  if (!detail.value) return
+  // Use the route slug (name.value), not detail.value.name — that one is display-formatted
+  // ("Bulbasaur"), and PokedexView/FavoritesView route to /pokemon/<raw-slug>.
+  favoritesStore.toggleFavorite({
+    id: detail.value.id,
+    name: name.value,
+    image: detail.value.image,
+    types: detail.value.types,
+  })
+}
+
+function handleShare() {
+  if (!detail.value) return
+  const attributes = [
+    ...detail.value.types.map(formatName),
+    detail.value.category,
+    `${detail.value.weightKg.toFixed(1)} kg`,
+    `${detail.value.heightM.toFixed(1)} m`,
+    ...detail.value.abilities,
+  ].filter(Boolean)
+  shareToClipboard([detail.value.name, ...attributes].join(', '))
+}
 </script>
 
 <template>
@@ -21,54 +50,69 @@ const { getTypeStyle } = useTypeColors()
     <LoadingSpinner v-if="isLoading" label="Cargando Pokémon…" />
     <ErrorState v-else-if="error" :message="error" @retry="retry" />
 
-    <div v-else-if="detail" class="overflow-hidden rounded-2xl shadow-sm">
-      <header class="relative p-6 pb-16 text-white" :style="getTypeStyle(detail.types[0])">
-        <div class="flex items-center justify-between">
-          <button
-            type="button"
-            class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 transition-colors hover:bg-white/30"
-            aria-label="Volver"
-            @click="router.back()"
-          >
-            ←
-          </button>
-          <!-- TODO (Fase 3): favorite toggle goes here once the favorites store exists. -->
-        </div>
+    <div v-else-if="detail" class="mx-auto max-w-2xl overflow-hidden rounded-2xl bg-white shadow-sm">
+      <div class="flex items-center justify-between p-4">
+        <button
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200"
+          aria-label="Volver"
+          @click="router.back()"
+        >
+          ←
+        </button>
+        <FavoriteButton :model-value="favoritesStore.isFavorite(detail.id)" @update:model-value="toggleFavorite" />
+      </div>
 
-        <div class="relative z-10 mt-2">
-          <span class="text-sm font-semibold text-white/80">{{ formatPokedexNumber(detail.id) }}</span>
-          <h1 class="text-3xl font-bold">{{ detail.name }}</h1>
-          <div class="mt-2 flex gap-2">
-            <PokemonTypeBadge v-for="type in detail.types" :key="type" :type="type" variant="translucent" />
-          </div>
-        </div>
-
-        <img
-          :src="detail.image"
-          :alt="detail.name"
-          class="pointer-events-none absolute -bottom-10 right-6 h-40 w-40 object-contain drop-shadow-xl"
+      <div class="relative flex justify-center pb-2">
+        <div
+          aria-hidden="true"
+          class="absolute top-1/2 h-56 w-56 -translate-y-1/2 rounded-full opacity-90"
+          :style="getTypeStyle(detail.types[0])"
         />
-      </header>
+        <img :src="detail.image" :alt="detail.name" class="relative z-10 h-48 w-48 object-contain drop-shadow-xl" />
+      </div>
 
-      <div class="bg-white p-6 pt-14">
-        <p class="text-slate-600">{{ detail.description }}</p>
+      <div class="px-6 pb-6">
+        <span class="text-sm font-semibold text-slate-400">{{ formatPokedexNumber(detail.id) }}</span>
+        <h1 class="text-2xl font-bold text-slate-900">{{ detail.name }}</h1>
+        <div class="mt-2 flex gap-2">
+          <PokemonTypeBadge v-for="type in detail.types" :key="type" :type="type" />
+        </div>
 
-        <dl class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <p class="mt-4 text-slate-600">{{ detail.description }}</p>
+
+        <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <dt class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Peso</dt>
-            <dd class="mt-1 font-medium text-slate-800">{{ detail.weightKg.toFixed(1) }} kg</dd>
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <span aria-hidden="true">⚖️</span> Peso
+            </dt>
+            <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
+              {{ detail.weightKg.toFixed(1) }} kg
+            </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Altura</dt>
-            <dd class="mt-1 font-medium text-slate-800">{{ detail.heightM.toFixed(1) }} m</dd>
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <span aria-hidden="true">📏</span> Altura
+            </dt>
+            <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
+              {{ detail.heightM.toFixed(1) }} m
+            </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Categoría</dt>
-            <dd class="mt-1 font-medium text-slate-800">{{ detail.category || '—' }}</dd>
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <span aria-hidden="true">🏷️</span> Categoría
+            </dt>
+            <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
+              {{ detail.category || '—' }}
+            </dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold tracking-wide text-slate-400 uppercase">Habilidad</dt>
-            <dd class="mt-1 font-medium text-slate-800">{{ detail.abilities.join(', ') }}</dd>
+            <dt class="flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <span aria-hidden="true">✨</span> Habilidad
+            </dt>
+            <dd class="mt-1 rounded-xl border border-slate-200 px-3 py-2 text-center font-medium text-slate-800">
+              {{ detail.abilities.join(', ') }}
+            </dd>
           </div>
         </dl>
 
@@ -93,6 +137,14 @@ const { getTypeStyle } = useTypeColors()
             <PokemonTypeBadge v-for="type in detail.weaknesses" :key="type" :type="type" />
           </div>
         </div>
+
+        <button
+          type="button"
+          class="mt-6 w-full rounded-full bg-slate-100 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+          @click="handleShare"
+        >
+          {{ copied ? '¡Copiado al portapapeles!' : shareError ? 'No se pudo copiar' : 'Compartir' }}
+        </button>
       </div>
     </div>
   </section>

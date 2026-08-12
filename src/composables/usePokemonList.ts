@@ -1,21 +1,24 @@
 import { ref, computed, watch } from 'vue'
-import { getPokemonList, getAllPokemonNames, getPokemonDetail, mapEntryToPokemon } from '@/services/pokeApi'
+import { getPokemonList, getAllPokemonNames, getPokemonDetail, getTypeDetail, mapEntryToPokemon } from '@/services/pokeApi'
 import { useDebouncedRef } from './useDebouncedRef'
-import type { Pokemon, PokemonType } from '@/types/pokemon.types'
+import type { NamedAPIResource, Pokemon, PokemonType } from '@/types/pokemon.types'
 
 const PAGE_SIZE = 20
 
 /**
- * Drives PokedexView: classic pagination over the raw PokeAPI list, plus a
- * client-side search fallback (PokeAPI's list endpoint has no name filter —
- * see pokeApi.getAllPokemonNames for why fetching the ~90KB name index once
- * and filtering it locally is the bounded alternative to a search endpoint).
- * Either path only fetches full detail for the page actually on screen.
+ * Drives PokedexView: classic pagination over the raw PokeAPI list, plus two
+ * client-side filters PokeAPI has no query params for:
+ *  - name search, over the cached full name index (see pokeApi.getAllPokemonNames)
+ *  - type filter, over the union of each selected type's `pokemon` list
+ *    (see pokeApi.getTypeDetail — cheaper than fetching every candidate's detail)
+ * Whichever path is active, only the page actually on screen gets its full
+ * detail fetched (for card `types`) — never the whole matched set.
  */
 export function usePokemonList() {
   const page = ref(1)
   const searchInput = ref('')
   const debouncedSearch = useDebouncedRef(searchInput, 350)
+  const selectedTypes = ref<PokemonType[]>([])
 
   const pokemons = ref<Pokemon[]>([])
   const totalCount = ref(0)
@@ -23,6 +26,7 @@ export function usePokemonList() {
   const error = ref<string | null>(null)
 
   const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / PAGE_SIZE)))
+  const hasTypeFilter = computed(() => selectedTypes.value.length > 0)
 
   /** Fills in each card's `types` (not returned by the list endpoint) via cached detail calls. */
   async function enrichWithTypes(basics: Pokemon[]): Promise<Pokemon[]> {
@@ -33,7 +37,32 @@ export function usePokemonList() {
     }))
   }
 
-  // Guards against out-of-order responses when a page click or new search
+  /** Null means "no filtering active, page the raw PokeAPI list directly". */
+  async function resolveCandidates(): Promise<NamedAPIResource[] | null> {
+    const query = debouncedSearch.value.trim().toLowerCase()
+    const types = selectedTypes.value
+
+    if (!query && types.length === 0) return null
+
+    let candidates: NamedAPIResource[]
+
+    if (types.length > 0) {
+      const typeDetails = await Promise.all(types.map((t) => getTypeDetail(t)))
+      const byName = new Map<string, NamedAPIResource>()
+      for (const detail of typeDetails) {
+        for (const entry of detail.pokemon) {
+          byName.set(entry.pokemon.name, entry.pokemon) // union across selected types, deduped
+        }
+      }
+      candidates = [...byName.values()]
+    } else {
+      candidates = await getAllPokemonNames()
+    }
+
+    return query ? candidates.filter((entry) => entry.name.includes(query)) : candidates
+  }
+
+  // Guards against out-of-order responses when a page click or new filter
   // fires while a previous load() is still in flight.
   let requestId = 0
 
@@ -43,19 +72,17 @@ export function usePokemonList() {
     error.value = null
 
     try {
-      const query = debouncedSearch.value.trim().toLowerCase()
+      const candidates = await resolveCandidates()
       let count: number
       let enriched: Pokemon[]
 
-      if (!query) {
+      if (candidates === null) {
         const listResult = await getPokemonList(PAGE_SIZE, (page.value - 1) * PAGE_SIZE)
         count = listResult.count
         enriched = await enrichWithTypes(listResult.results)
       } else {
-        const allNames = await getAllPokemonNames()
-        const filtered = allNames.filter((entry) => entry.name.includes(query))
-        count = filtered.length
-        const pageSlice = filtered
+        count = candidates.length
+        const pageSlice = candidates
           .slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE)
           .map(mapEntryToPokemon)
         enriched = await enrichWithTypes(pageSlice)
@@ -79,7 +106,20 @@ export function usePokemonList() {
     load()
   }
 
+  function applyTypeFilter(types: PokemonType[]) {
+    selectedTypes.value = types
+  }
+
+  function clearTypeFilter() {
+    selectedTypes.value = []
+  }
+
   watch(debouncedSearch, () => {
+    page.value = 1
+    load()
+  })
+
+  watch(selectedTypes, () => {
     page.value = 1
     load()
   })
@@ -95,6 +135,10 @@ export function usePokemonList() {
     isLoading,
     error,
     searchInput,
+    selectedTypes,
+    hasTypeFilter,
+    applyTypeFilter,
+    clearTypeFilter,
     goToPage,
     retry: load,
   }
