@@ -37,4 +37,12 @@ const router = createRouter({
   ],
 })
 
+const ONBOARDING_SEEN_KEY = 'pokedex-onboarding-seen'
+
+router.beforeEach((to) => {
+  if (to.path === '/' && !localStorage.getItem(ONBOARDING_SEEN_KEY)) {
+    return '/onboarding'
+  }
+})
+
 export default router

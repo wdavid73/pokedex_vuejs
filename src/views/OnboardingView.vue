@@ -28,6 +28,7 @@ function handleCta() {
   if (step.value < slides.length - 1) {
     step.value++
   } else {
+    localStorage.setItem('pokedex-onboarding-seen', 'true')
     router.push('/')
   }
 }
